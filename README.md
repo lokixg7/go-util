@@ -1,6 +1,6 @@
 # go-util
 
-`go-util` is a lightweight collection of Go utilities for slice and map operations, string manipulation, struct reflection, hash and encoding helpers, and caller-name inspection.
+`go-util` is a lightweight collection of Go utilities for slice and map operations, string manipulation, struct reflection, concurrency helpers, hash and encoding helpers, and caller-name inspection.
 
 ## Requirements
 
@@ -23,6 +23,7 @@ import (
 	"github.com/lokixg7/go-util/runtime"
 	"github.com/lokixg7/go-util/strings"
 	"github.com/lokixg7/go-util/structs"
+	"github.com/lokixg7/go-util/workerpool"
 )
 ```
 
@@ -214,6 +215,37 @@ byID, err := structs.ConvertToMap(users, "ID")
 // byID[uint64(1)] == User{ID: 1, Name: "Blue"}
 ```
 
+## Worker Pool Utilities
+
+Package: `github.com/lokixg7/go-util/workerpool`
+
+### `Run`
+
+Executes a batch of tasks with bounded concurrency. This is a one-shot runner:
+it waits for the batch to finish and does not maintain a reusable worker pool.
+
+```go
+err := workerpool.Run(context.Background(), 4, []workerpool.Task{
+	func(ctx context.Context) error {
+		// Process a task.
+		return nil
+	},
+	func(ctx context.Context) error {
+		// Process another task.
+		return nil
+	},
+})
+if err != nil {
+	// Handle execution errors.
+}
+```
+
+At most `workers` tasks run at the same time. Task errors are collected in
+input order and returned as `workerpool.Errors` when there is more than one
+error. Panics are recovered and returned as `*workerpool.PanicError`. When the
+context is canceled, remaining tasks are not dispatched and `Run` waits for
+already-running tasks to finish.
+
 ## Crypto Utilities
 
 Package: `github.com/lokixg7/go-util/crypto`
@@ -344,6 +376,12 @@ Run `TestSubstr` in the strings package:
 
 ```bash
 go test -v ./strings -run '^TestSubstr$'
+```
+
+Run `TestRunLimitsConcurrency` in the worker pool package:
+
+```bash
+go test -v ./workerpool -run '^TestRunLimitsConcurrency$'
 ```
 
 Run `TestMD5` in the crypto package:
